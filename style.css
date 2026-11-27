@@ -615,16 +615,13 @@ body.film .walkpad { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .s-card, .s-fb, .s-done, .s-start, .s-kuri-wrap .kuri-body { animation: none; } .s-beam { transition: none; } }
 [data-theme="dark"] .s-art { background: #efe7d6; border-color: transparent; }
 
-/* Presence sky bar */
-.skybar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 6px 12px; padding: 6px 8px 6px 12px; border-radius: 999px; color: var(--text); flex-wrap: wrap; justify-content: center; max-width: calc(100% - 260px); }
-.skybar .sk { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
-.skybar input[type=range] { width: 110px; accent-color: var(--accent); }
-.skybar output { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 36px; color: var(--text); }
-.skybar select { width: auto; min-height: 32px; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-.skybar { flex-wrap: nowrap; }
-.skybar #skSound .mute { display: inline; } .skybar #skSound .wave { display: none; }
-.skybar #skSound.on .mute { display: none; } .skybar #skSound.on .wave { display: inline; }
-.skybar #skSound.on { color: var(--accent); }
+/* Presence sky bar: the same row controls as the side panels */
+.skybar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 7; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 6px; border-radius: calc(var(--r-lg) + 6px); color: var(--text); width: min(700px, calc(100% - 210px)); }
+.skybar .field, .skybar .field.rc-host { margin: 0; min-width: 0; }
+.skybar .rc { min-height: 34px; padding: 0 10px; background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
+.skybar .rc.rc-toggle { margin: 0; }
+.skybar .rc-toggle .rc-label { padding: 0; }
+.skybar .rc-slider .rc-dots { padding: 0 6px; min-width: 14px; }
 body.presence .hud { top: 64px; }
-@media (max-width: 900px) { .skybar { max-width: calc(100% - 24px); top: 10px; } .skybar input[type=range] { width: 80px; } }
+@media (max-width: 900px) { .skybar { grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc(100% - 24px); max-width: 420px; top: 10px; } }
 body.film .skybar { display: none; }

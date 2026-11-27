@@ -137,11 +137,11 @@ export function enhance(root = document) {
     const field = input.closest('.field') || input.parentElement;
     rangeRow(field, input);
   }
-  for (const select of root.querySelectorAll('.panel .field > select:not([data-rc]), .panel .field label + select:not([data-rc])')) {
+  for (const select of root.querySelectorAll('.panel .field > select:not([data-rc]), .panel .field label + select:not([data-rc]), .skybar .field > select:not([data-rc])')) {
     select.dataset.rc = '1';
     selectRow(select.closest('.field'), select);
   }
-  for (const label of root.querySelectorAll('.panel label.check:not([data-rc])')) {
+  for (const label of root.querySelectorAll('.panel label.check:not([data-rc]), .skybar label.check:not([data-rc])')) {
     label.dataset.rc = '1';
     toggleRow(label);
   }

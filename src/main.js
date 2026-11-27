@@ -11,7 +11,7 @@ import { PoleDrawer } from './draw.js';
 import { ViewCube } from './viewcube.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Object3D as THREE_Object, BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three';
-import { autoEnhance } from './ui.js';
+import { autoEnhance, enhance } from './ui.js';
 import { initSchool } from './school/school.js';
 
 const $ = s => document.querySelector(s);
@@ -1059,19 +1059,20 @@ function boot() {
   const N = viewer.nature;
   const fmtTime = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
   let sky = { t: 9.5, m: 0.45 }; try { sky = { ...sky, ...JSON.parse(localStorage.getItem('bamboofy.sky') || '{}') }; } catch {}
-  $('#skTime').value = sky.t; $('#skMist').value = sky.m; $('#skTimeOut').textContent = fmtTime(sky.t);
+  $('#skTime').value = sky.t; $('#skMist').value = sky.m; $('#skTimeOut').textContent = fmtTime(sky.t); $('#skMistOut').textContent = Math.round(sky.m * 100) + '%';
   N.time = sky.t; N.mist = sky.m; N.U.uMist.value = sky.m;
   const saveSky = () => { try { localStorage.setItem('bamboofy.sky', JSON.stringify({ t: +$('#skTime').value, m: +$('#skMist').value })); } catch {} };
   $('#skTime').oninput = e => { $('#skTimeOut').textContent = fmtTime(+e.target.value); N.setTime(+e.target.value); };
   $('#skTime').onchange = saveSky;
-  $('#skMist').oninput = e => N.setMist(+e.target.value);
+  $('#skMist').oninput = e => { $('#skMistOut').textContent = Math.round(+e.target.value * 100) + '%'; N.setMist(+e.target.value); };
   $('#skMist').onchange = saveSky;
   const qLabel = () => { const o = $('#skQ').querySelector('option[value=auto]'); o.textContent = `Auto · ${N.level[0].toUpperCase() + N.level.slice(1)}`; };
   $('#skQ').value = N.choice; qLabel();
   $('#skQ').onchange = e => { N.setChoice(e.target.value); qLabel(); };
   N.onAutoDrop = lv => { qLabel(); toast(`Lightened the scenery to ${lv} to keep it smooth`); };
-  const syncSound = () => { const on = N.sound.on; $('#skSound').classList.toggle('on', on); $('#skSound').setAttribute('aria-pressed', on); };
-  $('#skSound').onclick = () => { N.toggleSound(); syncSound(); };
+  const syncSound = () => { $('#skSound').checked = N.sound.on; };
+  $('#skSound').onchange = e => { if (e.target.checked !== N.sound.on) N.toggleSound(); syncSound(); };
+  enhance($('#skybar'));
   syncWeather();
   const chip = (id, fn) => $(id).onclick = () => { const on = $(id).classList.toggle('on'); $(id).setAttribute('aria-pressed', on); fn(on); render(); };
   chip('#tStress', on => { viewer.overlay = on; viewer.applyMode(); $('#legend').hidden = !on; });
