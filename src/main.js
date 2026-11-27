@@ -1062,7 +1062,12 @@ function boot() {
   $('#skTime').value = sky.t; $('#skMist').value = sky.m; $('#skTimeOut').textContent = fmtTime(sky.t); $('#skMistOut').textContent = Math.round(sky.m * 100) + '%';
   N.time = sky.t; N.mist = sky.m; N.U.uMist.value = sky.m;
   const saveSky = () => { try { localStorage.setItem('bamboofy.sky', JSON.stringify({ t: +$('#skTime').value, m: +$('#skMist').value })); } catch {} };
-  $('#skTime').oninput = e => { $('#skTimeOut').textContent = fmtTime(+e.target.value); N.setTime(+e.target.value); };
+  $('#skyPillTime').textContent = fmtTime(sky.t);
+  $('#skTime').oninput = e => { $('#skTimeOut').textContent = $('#skyPillTime').textContent = fmtTime(+e.target.value); N.setTime(+e.target.value); };
+  const skyOpen = on => { $('#skyPop').hidden = !on; $('#skyPill').setAttribute('aria-expanded', on); };
+  $('#skyPill').onclick = e => { e.stopPropagation(); skyOpen($('#skyPop').hidden); };
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#skybar')) skyOpen(false); });
+  $('#skyPop').addEventListener('keydown', e => { if (e.key === 'Escape') { skyOpen(false); $('#skyPill').focus(); } });
   $('#skTime').onchange = saveSky;
   $('#skMist').oninput = e => { $('#skMistOut').textContent = Math.round(+e.target.value * 100) + '%'; N.setMist(+e.target.value); };
   $('#skMist').onchange = saveSky;

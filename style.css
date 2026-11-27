@@ -146,7 +146,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0; hei
 .lgroup .sub, .lgroup .sub1 { display: none; }
 .lgroup.open .sub { display: flex; gap: var(--s3); align-items: center; }
 .lgroup.open .sub1 { display: block; }
-.lgroup.open .check.sub1 { display: flex; }
+.lgroup.open .check.sub1, .lgroup.open .rc.sub1 { display: flex; }
+.lgroup.open .rc-toggle.sub1 { margin: 4px 8px; }
 .grow { flex: 1; }
 .compass { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line-strong); position: relative; background: var(--surface-2); flex: none; cursor: grab; touch-action: none; }
 .compass span { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--text-3); }
@@ -241,7 +242,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 4px 0; hei
 .hud { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); color: var(--text); padding: 7px 14px; border-radius: 999px; font-size: 12px; pointer-events: none; max-width: min(640px, 80%); text-align: center; z-index: 6; }
 .hud:empty { display: none; }
 .legend { position: absolute; left: 14px; top: 14px; display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--text-2); padding: 5px 10px; border-radius: 999px; z-index: 5; }
-.legend span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+.legend span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 4px; }
 .legend span:first-child { margin-left: 0; }
 .legend .g { background: #5c9e5c; } .legend .a { background: #e0a82e; } .legend .r { background: var(--bad); }
 
@@ -615,13 +616,21 @@ body.film .walkpad { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .s-card, .s-fb, .s-done, .s-start, .s-kuri-wrap .kuri-body { animation: none; } .s-beam { transition: none; } }
 [data-theme="dark"] .s-art { background: #efe7d6; border-color: transparent; }
 
-/* Presence sky bar: the same row controls as the side panels */
-.skybar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 7; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 6px; border-radius: calc(var(--r-lg) + 6px); color: var(--text); width: min(700px, calc(100% - 210px)); }
-.skybar .field, .skybar .field.rc-host { margin: 0; min-width: 0; }
-.skybar .rc { min-height: 34px; padding: 0 10px; background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
-.skybar .rc.rc-toggle { margin: 0; }
-.skybar .rc-toggle .rc-label { padding: 0; }
-.skybar .rc-slider .rc-dots { padding: 0 6px; min-width: 14px; }
-body.presence .hud { top: 64px; }
-@media (max-width: 900px) { .skybar { grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc(100% - 24px); max-width: 420px; top: 10px; } }
+/* Presence sky control: a small pill that opens the same row controls as the side panels */
+.skybar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sky-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 12px; border-radius: 999px; border: 0; color: var(--text); font: 600 12px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.sky-pill .chev { color: var(--text-3); transition: transform .2s var(--ease); }
+.sky-pill[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.sky-pop { width: 240px; padding: 6px; border-radius: calc(var(--r-lg) + 6px); display: flex; flex-direction: column; gap: 6px; }
+.sky-pop .field, .sky-pop .field.rc-host { margin: 0; }
+.sky-pop .rc { min-height: 34px; padding: 0 10px; background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
+.sky-pop .rc.rc-toggle { margin: 0; }
+.sky-pop .rc-toggle .rc-label { padding: 0; }
+body.presence .hud { top: 54px; }
+@media (max-width: 760px) { .skybar { top: 50px; left: 14px; transform: none; align-items: flex-start; } }
 body.film .skybar { display: none; }
+
+.lgroup.open .sub.wind-sub { flex-direction: column; align-items: stretch; gap: 0; }
+.wind-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.wind-row .compass { width: 52px; height: 52px; flex: none; }
+.wind-row .rc-toggle { flex: 1; margin: 0; }
