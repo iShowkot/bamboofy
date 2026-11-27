@@ -597,6 +597,7 @@ export class Viewer {
   }
 
   tick() {
+    if (this.paused) return;
     const dt = Math.min(0.05, this.clock.getDelta());
     if (this.walk) {
       const w = this.walk, sp = 3.2 * dt;

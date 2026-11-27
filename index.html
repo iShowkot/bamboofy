@@ -13,6 +13,8 @@
 <meta property="og:description" content="Design bamboo structures, test them against the forces of the hills, watch how they break, and print a scale-model kit.">
 <meta property="og:image" content="https://ishowkot.github.io/bamboofy/assets/social-card.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 <script>try{var t=localStorage.getItem("bamboofy.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
@@ -29,8 +31,24 @@
     <div class="splash-tag">Free, open-source bamboo design lab</div>
     <div class="splash-by">by Showkot Shawon</div>
     <div class="splash-credit">Inspired by <b>Bamboo U</b></div>
+    <div class="splash-choice" id="splashChoice" hidden>
+      <button class="path-card school-card" data-go="school"><span class="pc-img"><svg viewBox="0 0 120 150" width="96" height="120" aria-hidden="true"><ellipse cx="60" cy="142" rx="30" ry="5" fill="#2a241e" opacity=".09"/><path d="M60 50 C 64 28, 86 16, 104 20 C 96 38, 76 50, 60 50 Z" fill="#c9a14a"/><path d="M58 52 C 50 38, 34 34, 22 38 C 30 50, 46 54, 58 52 Z" fill="#8aa53f"/><rect x="36" y="48" width="48" height="90" rx="24" fill="#5d7a2b"/><rect x="43" y="57" width="7" height="32" rx="3.5" fill="#fff" opacity=".22"/><path d="M38 110 Q60 116 82 110" stroke="#3f541c" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="43" cy="88" rx="5.5" ry="3.5" fill="#f2a07b" opacity=".65"/><ellipse cx="77" cy="88" rx="5.5" ry="3.5" fill="#f2a07b" opacity=".65"/><ellipse cx="50" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><ellipse cx="70" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><circle cx="52" cy="74" r="2" fill="#fff"/><circle cx="72" cy="74" r="2" fill="#fff"/><path d="M53 85 Q60 92 67 85" stroke="#2a241e" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span><span class="pc-label">Bamboo School <small lang="bn">বাঁশ স্কুল</small></span></button>
+      <button class="path-card" data-go="tool"><span class="pc-img"><svg viewBox="0 0 240 120" width="200" height="100" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M10 112 H230" stroke="var(--line-strong)" stroke-width="3"/><path d="M40 112 C 40 40, 200 40, 200 112" stroke="#3d6fa8" stroke-width="7"/><path d="M62 112 C 62 58, 178 58, 178 112" stroke="#3d6fa8" stroke-width="6" opacity=".75"/><path d="M58 72 L80 92 M100 54 L104 80 M140 54 L136 80 M182 72 L160 92" stroke="#3d6fa8" stroke-width="3" opacity=".7"/><circle cx="40" cy="112" r="6" fill="var(--text-2)" stroke="none"/><circle cx="200" cy="112" r="6" fill="var(--text-2)" stroke="none"/></svg></span><span class="pc-label">bamboofy <small>Lab</small></span></button>
+    </div>
   </div>
 </div>
+<section id="school" class="school" hidden aria-label="Bamboo School">
+  <header class="s-top">
+    <svg viewBox="0 0 120 120" class="s-mark" width="28" height="28" aria-hidden="true"><defs><mask id="sc-n" maskUnits="userSpaceOnUse"><rect width="120" height="120" fill="#fff"/><path d="M28 40 H50 M28 66 H50" stroke="#000" stroke-width="3.5"/></mask></defs><g transform="translate(-3 0)"><g mask="url(#sc-n)"><rect x="30" y="14" width="18" height="90" rx="9" fill="var(--accent)"/></g><path d="M48 58 C 96 50, 98 108, 48 100" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round"/><path d="M48 26 C 62 8, 86 8, 96 14 C 86 28, 64 34, 48 26 Z" fill="var(--gold)"/></g></svg>
+    <b id="sTitle" class="s-title">Bamboo School</b>
+    <span class="s-stat streak" id="sStreak"></span>
+    <span class="s-stat nodes" id="sNodes"></span>
+    <span class="s-grow"></span>
+    <button class="s-lang" id="sLang">বাং</button>
+    <button class="s-btn s-tolab" id="sToLab" aria-label="Open the lab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 20C3 10 21 10 21 20"/><path d="M3 20h18M12 12v8"/></svg><span>Lab</span></button>
+  </header>
+  <main id="sMain" class="s-main" tabindex="-1"></main>
+</section>
 <header class="top">
   <div class="menu app-menu">
     <button class="logo" id="bApp" aria-haspopup="true" aria-expanded="false" title="Bamboofy menu">
@@ -51,6 +69,7 @@
       <a href="https://github.com/iShowkot/bamboofy" target="_blank" rel="noopener">Open source on GitHub ↗</a>
     </div>
   </div>
+  <button class="btn school-btn" id="bSchool" title="Free bamboo lessons"><svg viewBox="0 0 120 150" width="16" height="20" aria-hidden="true"><ellipse cx="60" cy="142" rx="30" ry="5" fill="#2a241e" opacity=".09"/><path d="M60 50 C 64 28, 86 16, 104 20 C 96 38, 76 50, 60 50 Z" fill="#c9a14a"/><path d="M58 52 C 50 38, 34 34, 22 38 C 30 50, 46 54, 58 52 Z" fill="#8aa53f"/><rect x="36" y="48" width="48" height="90" rx="24" fill="#5d7a2b"/><rect x="43" y="57" width="7" height="32" rx="3.5" fill="#fff" opacity=".22"/><path d="M38 110 Q60 116 82 110" stroke="#3f541c" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="43" cy="88" rx="5.5" ry="3.5" fill="#f2a07b" opacity=".65"/><ellipse cx="77" cy="88" rx="5.5" ry="3.5" fill="#f2a07b" opacity=".65"/><ellipse cx="50" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><ellipse cx="70" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><circle cx="52" cy="74" r="2" fill="#fff"/><circle cx="72" cy="74" r="2" fill="#fff"/><path d="M53 85 Q60 92 67 85" stroke="#2a241e" stroke-width="3" fill="none" stroke-linecap="round"/></svg><span>School</span></button>
   <div class="hist">
     <button class="icon" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5 3 9l4 4"/><path d="M3 9h9a5 5 0 0 1 0 10h-2"/></svg></button>
     <button class="icon" id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="i" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m13 5 4 4-4 4"/><path d="M17 9H8a5 5 0 0 0 0 10h2"/></svg></button>

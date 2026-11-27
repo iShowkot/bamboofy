@@ -12,6 +12,7 @@ import { ViewCube } from './viewcube.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { Object3D as THREE_Object, BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three';
 import { autoEnhance } from './ui.js';
+import { initSchool } from './school/school.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -139,8 +140,10 @@ function renderVerdict() {
       ${totals.point ? `<dt>Hung loads</dt><dd>${kN(totals.point)} kN</dd>` : ''}
     </dl>
     ${r.chk.critical ? `<div class="critical" id="goCritical" title="Select it">Weakest link: ${describe(r.chk.critical)} · ${r.chk.critical.u > 9.99 ? '>999' : (r.chk.critical.u * 100).toFixed(0)}%</div>` : ''}
+    ${u >= 1 ? `<button class="learn-why" id="learnWhy">${kuriMini()}<span><b>Why does it fail?</b> Learn it in 2 minutes in Bamboo School</span></button>` : ''}
     <div class="disclaimer">Indicative physics. A structural engineer must verify a design before it is built.</div>
   `;
+  const lw = $('#learnWhy'); if (lw) lw.onclick = () => setMode('school', 'u4l1');
   const gc = $('#goCritical');
   if (gc) gc.onclick = () => { const c = r.chk.critical; select(c.kind === 'member' ? { kind: 'member', id: c.id } : { kind: 'node', id: c.id }); };
 }
@@ -922,17 +925,57 @@ function splashDone() {
   let seen = false; try { seen = !!localStorage.getItem('bamboofy.seen'); } catch {}
   const film = /(^|[?&#])film\b/.test(location.search + location.hash);
   const minMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 800 : film ? 1200 : seen ? 3500 : 4200;
-  const close = () => { el.classList.add('out'); try { localStorage.setItem('bamboofy.seen', '1'); } catch {} setTimeout(() => el.remove(), 600); };
   const left = minMs - (performance.now() - splashStart);
-  const finish = () => { el.classList.add('ready'); setTimeout(close, 450); };
+  const finish = () => { el.classList.add('ready'); setTimeout(splashNext, 450); };
   if (left <= 650) finish(); else setTimeout(finish, left - 650);
+}
+// First visit: ask School or Lab. After that: go straight back to the last one (the hash wins).
+function wantedMode() {
+  const h = location.hash;
+  if (/^#school/.test(h)) return 'school';
+  if (/^#(tool|lab)/.test(h) || /film/.test(location.search + h)) return 'tool';
+  try { return localStorage.getItem('bamboofy.mode'); } catch { return null; }
+}
+function splashNext() {
+  const el = $('#splash'); if (!el || el.classList.contains('out') || el.classList.contains('choosing')) return;
+  const m = wantedMode();
+  if (m) { setMode(m); closeSplash(); return; }
+  el.classList.add('choosing');
+  const ch = $('#splashChoice'); ch.hidden = false;
+  ch.querySelector('button')?.focus();
+  for (const b of ch.querySelectorAll('[data-go]')) b.onclick = e => { e.stopPropagation(); setMode(b.dataset.go); closeSplash(); };
+}
+function closeSplash() {
+  const el = $('#splash'); if (!el) return;
+  el.classList.add('out'); try { localStorage.setItem('bamboofy.seen', '1'); } catch {}
+  setTimeout(() => el.remove(), 600);
 }
 {
   const el = document.getElementById('splash');
-  const skip = () => el && !el.classList.contains('out') && (clearInterval(splashTicker), el.classList.add('out'), setTimeout(() => el.remove(), 600));
+  const skip = e => { if (!el || el.classList.contains('out') || el.classList.contains('choosing') || e?.target?.closest?.('#splashChoice')) return; el.classList.add('ready'); splashNext(); };
   el?.addEventListener('click', skip);
   window.addEventListener('keydown', skip, { once: true });
 }
+
+// ---------- School / Lab ----------
+function kuriMini() { return '<svg viewBox="0 0 120 150" width="22" height="28" aria-hidden="true"><path d="M60 50 C 64 28, 86 16, 104 20 C 96 38, 76 50, 60 50 Z" fill="#b9862a"/><path d="M58 52 C 50 38, 34 34, 22 38 C 30 50, 46 54, 58 52 Z" fill="#8aa53f"/><rect x="36" y="48" width="48" height="90" rx="24" fill="#5d7a2b"/><ellipse cx="50" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><ellipse cx="70" cy="76" rx="5.5" ry="6.2" fill="#2a241e"/><path d="M53 85 Q60 92 67 85" stroke="#2a241e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'; }
+const school = initSchool({ onLab: why => setMode('tool', why) });
+function setMode(mode, arg) {
+  try { localStorage.setItem('bamboofy.mode', mode); } catch {}
+  const hash = mode === 'school' ? '#school' : '#lab';
+  if (location.hash !== hash && !/film/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname + location.search + hash);
+  document.body.classList.toggle('mode-school', mode === 'school');
+  if (mode === 'school') {
+    if (typeof viewer !== 'undefined') viewer.paused = true;
+    school.open(arg);
+  } else {
+    school.close();
+    document.documentElement.lang = 'en';
+    if (typeof viewer !== 'undefined') viewer.paused = false;
+    if (arg === 'starter' || app.firstRun) { app.firstRun = false; setTimeout(openGallery, 300); }
+  }
+}
+window.addEventListener('hashchange', () => { const m = /^#school/.test(location.hash) ? 'school' : /^#(tool|lab)/.test(location.hash) ? 'tool' : null; if (m) setMode(m); });
 
 // ---------- boot ----------
 const viewer = new Viewer($('#viewport'));
@@ -994,8 +1037,9 @@ function boot() {
   bindScenario(); bindSite(); bindViewport();
   afterLoad(true);
   viewer.waterRise = app.scenario.flood.on ? app.scenario.flood.rise : 0;
-  if (first) setTimeout(openGallery, 400);
+  app.firstRun = first;
 
+  $('#bSchool').onclick = () => setMode('school');
   // header
   $$('.seg button').forEach(b => b.onclick = () => {
     $$('.seg button').forEach(x => x.classList.toggle('on', x === b));
@@ -1071,8 +1115,9 @@ function boot() {
   $$('.tools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#bBreak').onclick = runBreak;
 
-  window.addEventListener('keyup', e => { if (app.tool === 'pole') drawer.key(e); });
+  window.addEventListener('keyup', e => { if (!school.isOpen && app.tool === 'pole') drawer.key(e); });
   window.addEventListener('keydown', e => {
+    if (school.isOpen) return;
     if (e.target.matches('input, select, textarea')) return;
     if (app.tool === 'pole' && $('#tour').hidden && !app.film && drawer.key(e)) { e.preventDefault(); return; }
     const k = e.key.toLowerCase();

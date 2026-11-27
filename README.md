@@ -34,6 +34,16 @@ Bamboofy helps anyone, anywhere, get started with bamboo. Shape a structure, see
   - a PNG snapshot
   - a `.bamboo.json` design file
 
+## Bamboo School
+
+Free, bite-sized bamboo lessons inside the app, in **English and বাংলা**, for anyone who wants to learn bamboo building but can't pay for a course. Open it from the splash screen, the **School** button, or `#school`.
+
+- 4 units, 16 lessons: Meet bamboo · Know your species · Harvest & treat · Strength & weakness
+- Duolingo-style cards (learn, choose, match, order) and a live-physics bridge challenge that uses Bamboofy's species data
+- Kuri, a bamboo shoot, is your guide. No hearts, no accounts: progress stays on your device
+- A free certificate after Unit 4 (a learning certificate, not a professional qualification)
+- Every unit lists its sources and is marked **draft, under expert review**. Corrections and translations are very welcome: lessons live in [`src/school/content.js`](src/school/content.js)
+
 ## Where it's going
 
 Bamboofy is growing into a full bamboo 3D application, built **form-first**: sculpt a form freely, *bamboofy* it into real culms, test it, build it and render it.
