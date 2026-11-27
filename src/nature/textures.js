@@ -124,3 +124,43 @@ export function glowTexture() {
   g.fillStyle = grd; g.fillRect(0, 0, 32, 32);
   return tex(c);
 }
+
+// Woven bamboo mat (bera) for hill-house walls: a diagonal twill.
+export function matTexture() {
+  const [c, g] = canvas(128, 128); const r = rng(13);
+  g.fillStyle = hsl(40, 38, 52); g.fillRect(0, 0, 128, 128);
+  const s = 8;
+  for (let y = 0; y < 128; y += s) for (let x = 0; x < 128; x += s) {
+    const over = ((x / s + y / s) % 4) < 2;
+    const l = 46 + r() * 16;
+    g.fillStyle = hsl(38 + r() * 6, 34, over ? l + 6 : l - 6);
+    if (over) g.fillRect(x, y + 1, s, s - 2); else g.fillRect(x + 1, y, s - 2, s);
+    g.fillStyle = 'rgba(60,40,20,.18)'; g.fillRect(x, y, s, 1); g.fillRect(x, y, 1, s);
+  }
+  return tex(c, { repeat: true });
+}
+// Corrugated tin roof sheet, a little weathered.
+export function tinTexture() {
+  const [c, g] = canvas(128, 128); const r = rng(17);
+  for (let x = 0; x < 128; x++) { const v = 150 + 50 * Math.sin(x / 128 * Math.PI * 16); g.fillStyle = `rgb(${v},${v + 4},${v + 8})`; g.fillRect(x, 0, 1, 128); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(120,80,50,${r() * 0.18})`; g.fillRect(r() * 128, r() * 128, 2 + r() * 10, 1 + r() * 4); }
+  return tex(c, { repeat: true });
+}
+// Straw thatch.
+export function thatchTexture() {
+  const [c, g] = canvas(128, 128); const r = rng(19);
+  g.fillStyle = hsl(38, 35, 38); g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) { const x = r() * 128, y = r() * 128; g.strokeStyle = hsl(36 + r() * 12, 40, 30 + r() * 30, 0.8); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y + 6 + r() * 8); g.stroke(); }
+  return tex(c, { repeat: true });
+}
+// Soft cloud puff for valley cloud banks.
+export function puffTexture() {
+  const [c, g] = canvas(128, 128); const r = rng(23);
+  for (let i = 0; i < 40; i++) {
+    const x = 64 + (r() - 0.5) * 60, y = 70 + (r() - 0.5) * 30, rad = 14 + r() * 26;
+    const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+    grd.addColorStop(0, 'rgba(255,255,255,.22)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  }
+  return tex(c);
+}
