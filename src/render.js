@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { terrainHeight, normalWaterLevel } from './terrain.js';
 import { section, SPECIES } from './materials.js';
+import { Nature } from './nature/nature.js';
 
 const PAPER = 0xefe8da, INK = 0x2b2520;
 const PALETTES = {
@@ -216,6 +217,8 @@ export class Viewer {
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
     this.applyMode();
+    this.nature = new Nature(this);
+    this.applyMode();
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
@@ -246,6 +249,8 @@ export class Viewer {
     this.culmUniforms.uDraft.value = p ? 0 : 1;
     this.culmUniforms.uRing.value = this.overlay ? 0.45 : 1;
     this.thatchUniforms.uPresence.value = p ? 1 : 0;
+    if (p) this.sky.visible = this.hills.visible = false;
+    if (this.nature) { this.nature.setActive(p); if (!p) this.sunDir = null; }
     if (this.terrainModel) this.buildTerrain(this.terrainModel, true);
   }
 
@@ -280,14 +285,14 @@ export class Viewer {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: this.mode !== 'presence', opacity: this.mode === 'presence' ? 1 : 0.92 });
+    const mat = presence ? this.nature.groundMaterial() : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, opacity: 0.92 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';
     this.terrainMesh = mesh;
     this.terrainGroup.add(mesh);
     // 1 m grid draped on the ground (bolder every 5 m) so the floor reads as a floor
-    {
+    if (!presence) {
       const half = 20, step = 0.5, minor = [], major = [];
       for (let i = -half; i <= half; i++) {
         const arr = i % 5 === 0 ? major : minor;
@@ -301,34 +306,26 @@ export class Viewer {
         this.terrainGroup.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: presence ? 0x2d3a1e : this.pal.grid, transparent: true, opacity: op })));
       }
     }
-    const lines = marchingContours((x, z) => terrainHeight(t, x, z), presence ? 90 : size, 110, 0.5);
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lines, 3));
-    const contour = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: this.mode === 'presence' ? 0x3d4a25 : this.pal.contour, transparent: true, opacity: this.mode === 'presence' ? 0.12 : 0.55 }));
-    this.terrainGroup.add(contour);
+    if (!presence) {
+      const lines = marchingContours((x, z) => terrainHeight(t, x, z), size, 110, 0.5);
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lines, 3));
+      this.terrainGroup.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: this.pal.contour, transparent: true, opacity: 0.55 })));
+    }
     if (t.jhiri) {
       const wl = normalWaterLevel(t) + (this.waterRise || 0);
-      const water = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: this.waterRise ? 0x7a6a48 : (presence ? 0x3f6b70 : 0x5f8a8f), transparent: true, opacity: presence ? 0.88 : 0.35, roughness: presence ? 0.06 : 0.15, metalness: presence ? 0.35 : 0.1 }));
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(size, size), presence ? this.nature.waterMaterial(!!this.waterRise) : new THREE.MeshStandardMaterial({ color: this.waterRise ? 0x7a6a48 : 0x5f8a8f, transparent: true, opacity: 0.35, roughness: 0.15, metalness: 0.1 }));
       water.rotation.x = -Math.PI / 2; water.position.y = wl;
       // clip water to the channel using a mask: cheap trick, a thin band around the jhiri
       water.geometry = new THREE.PlaneGeometry(size, (t.jhiriWidth || 3) * 2.2 + (this.waterRise || 0) * 6);
       water.position.z = t.jhiriZ || 0;
       this.terrainGroup.add(water);
     }
+    if (presence) this.nature.build(t);
   }
 
-  setRain(on) {
-    if (on && !this.rain) {
-      const n = 4000, g = new THREE.BufferGeometry(), p = new Float32Array(n * 6);
-      for (let i = 0; i < n; i++) {
-        const x = (Math.random() - 0.5) * 70, y = Math.random() * 40, z = (Math.random() - 0.5) * 70;
-        p.set([x, y, z, x + 0.05, y + 0.7, z], i * 6);
-      }
-      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-      this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8aa0aa, transparent: true, opacity: 0.45 }));
-      this.rain.frustumCulled = false;
-      this.scene.add(this.rain);
-    } else if (!on && this.rain) { this.scene.remove(this.rain); this.rain = null; }
-  }
+  setRain(on) { this.nature.setWeather({ rain: !!on }); }
+  setWeather(w) { this.nature.setWeather(w); }
+  shake(sec = 1) { this.shakeT = sec; }
 
   // state: { util:{memberU,jointU,supportU}, disp:Map, lib, selection }
   update(model, state = {}) {
@@ -493,6 +490,7 @@ export class Viewer {
       this.group.add(arrow);
     }
     this.fitSun();
+    if (presence) this.nature.setKeepOut(this.bounds());
     // landslide marker
     if (state.settleNode && nm.has(state.settleNode)) {
       const p = P(state.settleNode);
@@ -506,7 +504,7 @@ export class Viewer {
     const b = this.bounds();
     const c = b.getCenter(new THREE.Vector3()), r = Math.max(12, b.getSize(new THREE.Vector3()).length() * 0.65);
     this.sun.target.position.copy(c);
-    this.sun.position.copy(c).add(new THREE.Vector3(-0.62, 0.42, 0.52).multiplyScalar(80));
+    this.sun.position.copy(c).add((this.sunDir || new THREE.Vector3(-0.62, 0.42, 0.52)).clone().normalize().multiplyScalar(80));
     Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 200 });
     this.sun.shadow.camera.updateProjectionMatrix();
   }
@@ -623,15 +621,13 @@ export class Viewer {
     } else {
       this.controls.update();
     }
-    if (this.rain) {
-      const p = this.rain.geometry.attributes.position;
-      const a = p.array;
-      for (let i = 0; i < a.length; i += 6) { let y = a[i + 1] - 28 * dt; if (y < -10) y += 50; a[i + 1] = y; a[i + 4] = y + 0.7; }
-      p.needsUpdate = true;
-    }
+    this.nature.update(dt);
     if (this.onFrame) this.onFrame(dt);
     for (const f of this.tickers || []) f(dt);
+    let jolt = null;
+    if (this.shakeT > 0) { this.shakeT -= dt; const k = Math.min(1, this.shakeT) * 0.18; jolt = new THREE.Vector3((Math.random() - 0.5) * k, (Math.random() - 0.5) * k * 0.6, (Math.random() - 0.5) * k); this.camera.position.add(jolt); }
     this.renderer.render(this.scene, this.camera);
+    if (jolt) this.camera.position.sub(jolt);
   }
 
   screenshot() { return this.renderer.domElement.toDataURL('image/png'); }

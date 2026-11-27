@@ -34,6 +34,12 @@ Bamboofy helps anyone, anywhere, get started with bamboo. Shape a structure, see
   - a PNG snapshot
   - a `.bamboo.json` design file
 
+## Presence: the Bandarban hills
+
+Switch to **Presence** to see your design in the Chittagong Hill Tracts: a real sky with a sun you can move from dawn to dusk, valley mist, swaying grass, bamboo groves, banana, ferns, kash grass by the jhiri, hill forest, stones in the stream, kites circling and mynas passing, fireflies at dusk, and optional sounds of the hills.
+Weather follows the physics: Monsoon brings rain and wet bamboo, Wind sways everything, Flash flood muddies the jhiri, and Break it shakes the camera when Earthquake is on.
+Everything is generated in code (no downloads), and the scenery picks **High / Medium / Low** for your device automatically, stepping down if the frame rate drops.
+
 ## Bamboo School
 
 Free, bite-sized bamboo lessons inside the app, in **English and বাংলা**, for anyone who wants to learn bamboo building but can't pay for a course. Open it from the splash screen, the **School** button, or `#school`.

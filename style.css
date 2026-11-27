@@ -614,3 +614,17 @@ body.film .walkpad { display: none !important; }
 .s-sp small { color: var(--text-3); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .s-card, .s-fb, .s-done, .s-start, .s-kuri-wrap .kuri-body { animation: none; } .s-beam { transition: none; } }
 [data-theme="dark"] .s-art { background: #efe7d6; border-color: transparent; }
+
+/* Presence sky bar */
+.skybar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 6px 12px; padding: 6px 8px 6px 12px; border-radius: 999px; color: var(--text); flex-wrap: wrap; justify-content: center; max-width: calc(100% - 260px); }
+.skybar .sk { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.skybar input[type=range] { width: 110px; accent-color: var(--accent); }
+.skybar output { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 36px; color: var(--text); }
+.skybar select { width: auto; min-height: 32px; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.skybar { flex-wrap: nowrap; }
+.skybar #skSound .mute { display: inline; } .skybar #skSound .wave { display: none; }
+.skybar #skSound.on .mute { display: none; } .skybar #skSound.on .wave { display: inline; }
+.skybar #skSound.on { color: var(--accent); }
+body.presence .hud { top: 64px; }
+@media (max-width: 900px) { .skybar { max-width: calc(100% - 24px); top: 10px; } .skybar input[type=range] { width: 80px; } }
+body.film .skybar { display: none; }

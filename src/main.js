@@ -503,9 +503,13 @@ function syncGroups() {
   $('#sinkField').style.display = sc.settle.on && sc.settle.mode === 'sink' ? '' : 'none';
   $('#settleHint').textContent = sc.settle.node != null ? `Landslide under plinth @${sc.settle.node}. Pick another with the Landslide tool.` : 'Pick the plinth with the Landslide tool.';
 }
+function syncWeather() {
+  const sc = app.scenario;
+  viewer.setWeather({ rain: !!sc.monsoon, wind: sc.wind.on ? sc.wind.speed : 0, flood: !!sc.flood.on });
+}
 function afterScenario() {
   syncGroups();
-  viewer.setRain(app.scenario.monsoon && viewer.mode === 'presence');
+  syncWeather();
   viewer.waterRise = app.scenario.flood.on ? app.scenario.flood.rise : 0;
   clearBreak();
   save();
@@ -525,6 +529,7 @@ function clearBreak() {
 }
 function runBreak() {
   clearBreak();
+  if (app.scenario.seismic.on) viewer.shake(1.4);
   const t0 = performance.now();
   const run = breakIt(app.model, app.scenario, lib());
   run.ms = performance.now() - t0;
@@ -1044,9 +1049,30 @@ function boot() {
   $$('.seg button').forEach(b => b.onclick = () => {
     $$('.seg button').forEach(x => x.classList.toggle('on', x === b));
     viewer.setMode(b.dataset.mode);
-    viewer.setRain(app.scenario.monsoon && b.dataset.mode === 'presence');
+    syncWeather();
+    const pres = b.dataset.mode === 'presence';
+    $('#skybar').hidden = !pres; document.body.classList.toggle('presence', pres);
+    syncSound();
     render();
   });
+  // ---- Presence: sky, mist, quality, sound
+  const N = viewer.nature;
+  const fmtTime = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  let sky = { t: 9.5, m: 0.45 }; try { sky = { ...sky, ...JSON.parse(localStorage.getItem('bamboofy.sky') || '{}') }; } catch {}
+  $('#skTime').value = sky.t; $('#skMist').value = sky.m; $('#skTimeOut').textContent = fmtTime(sky.t);
+  N.time = sky.t; N.mist = sky.m; N.U.uMist.value = sky.m;
+  const saveSky = () => { try { localStorage.setItem('bamboofy.sky', JSON.stringify({ t: +$('#skTime').value, m: +$('#skMist').value })); } catch {} };
+  $('#skTime').oninput = e => { $('#skTimeOut').textContent = fmtTime(+e.target.value); N.setTime(+e.target.value); };
+  $('#skTime').onchange = saveSky;
+  $('#skMist').oninput = e => N.setMist(+e.target.value);
+  $('#skMist').onchange = saveSky;
+  const qLabel = () => { const o = $('#skQ').querySelector('option[value=auto]'); o.textContent = `Auto · ${N.level[0].toUpperCase() + N.level.slice(1)}`; };
+  $('#skQ').value = N.choice; qLabel();
+  $('#skQ').onchange = e => { N.setChoice(e.target.value); qLabel(); };
+  N.onAutoDrop = lv => { qLabel(); toast(`Lightened the scenery to ${lv} to keep it smooth`); };
+  const syncSound = () => { const on = N.sound.on; $('#skSound').classList.toggle('on', on); $('#skSound').setAttribute('aria-pressed', on); };
+  $('#skSound').onclick = () => { N.toggleSound(); syncSound(); };
+  syncWeather();
   const chip = (id, fn) => $(id).onclick = () => { const on = $(id).classList.toggle('on'); $(id).setAttribute('aria-pressed', on); fn(on); render(); };
   chip('#tStress', on => { viewer.overlay = on; viewer.applyMode(); $('#legend').hidden = !on; });
   chip('#tDeform', on => { viewer.deformScale = on && app.result?.res?.maxDisp ? autoDeform(app.result.res.maxDisp) : 0; toast(on ? `Movement exaggerated ×${viewer.deformScale.toFixed(0)}` : 'True shape'); });
