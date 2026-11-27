@@ -208,7 +208,7 @@ export const UNITS = [
           { type: 'choice', q: ['Where should a node be?', 'গিঁট কোথায় থাকা উচিত?'],
             opts: [['Close to the joint', 'জোড়ের কাছে'], ['As far from the joint as possible', 'জোড় থেকে যত দূরে সম্ভব'], ['It does not matter', 'কোনো ফারাক নেই']], a: 0,
             why: ['A node near the joint acts like a cap inside the tube, so the end does not crush or split.', 'জোড়ের কাছের গিঁট নলের ভেতরে ঢাকনার মতো কাজ করে, মাথা চ্যাপ্টা হয় না, চিরেও যায় না।'] },
-          { type: 'learn', art: 'joint', text: ['Lashing, pegs and bolts each have a place. In the lab you can choose a joint for every connection and see how hard it works.', 'বাঁধন, গোঁজ আর বোল্ট, প্রত্যেকটার নিজের জায়গা আছে। ল্যাবে প্রতিটা জোড়ের ধরন বেছে দেখতে পারবেন কোনটা কতটা চাপ নিচ্ছে।'] }
+          { type: 'learn', art: 'joint', text: ['Lashing, pegs and bolts each have a place. In the Workshop you can choose a joint for every connection and see how hard it works.', 'বাঁধন, গোঁজ আর বোল্ট, প্রত্যেকটার নিজের জায়গা আছে। কারখানায় প্রতিটা জোড়ের ধরন বেছে দেখতে পারবেন কোনটা কতটা চাপ নিচ্ছে।'] }
         ]
       },
       {

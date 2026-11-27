@@ -938,7 +938,7 @@ function splashDone() {
 function wantedMode() {
   const h = location.hash;
   if (/^#school/.test(h)) return 'school';
-  if (/^#(tool|lab)/.test(h) || /film/.test(location.search + h)) return 'tool';
+  if (/^#(tool|lab|workshop)/.test(h) || /film/.test(location.search + h)) return 'tool';
   try { return localStorage.getItem('bamboofy.mode'); } catch { return null; }
 }
 function splashNext() {
@@ -967,7 +967,7 @@ function kuriMini() { return '<svg viewBox="0 0 120 150" width="22" height="28" 
 const school = initSchool({ onLab: why => setMode('tool', why) });
 function setMode(mode, arg) {
   try { localStorage.setItem('bamboofy.mode', mode); } catch {}
-  const hash = mode === 'school' ? '#school' : '#lab';
+  const hash = mode === 'school' ? '#school' : '#workshop';
   if (location.hash !== hash && !/film/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname + location.search + hash);
   document.body.classList.toggle('mode-school', mode === 'school');
   if (mode === 'school') {
@@ -980,7 +980,7 @@ function setMode(mode, arg) {
     if (arg === 'starter' || app.firstRun) { app.firstRun = false; setTimeout(openGallery, 300); }
   }
 }
-window.addEventListener('hashchange', () => { const m = /^#school/.test(location.hash) ? 'school' : /^#(tool|lab)/.test(location.hash) ? 'tool' : null; if (m) setMode(m); });
+window.addEventListener('hashchange', () => { const m = /^#school/.test(location.hash) ? 'school' : /^#(tool|lab|workshop)/.test(location.hash) ? 'tool' : null; if (m) setMode(m); });
 
 // ---------- boot ----------
 const viewer = new Viewer($('#viewport'));

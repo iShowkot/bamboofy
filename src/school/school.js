@@ -8,7 +8,7 @@ const LANG_KEY = 'bamboofy.lang';
 let L = 0; // 0 = English, 1 = Bangla
 const t = s => (Array.isArray(s) ? s[L] ?? s[0] : s);
 const UI = {
-  school: ['Bamboo School', 'বাঁশ স্কুল'], lab: ['Lab', 'ল্যাব'], start: ['Start', 'শুরু'], review: ['Review', 'আবার দেখুন'],
+  school: ['Bamboo School', 'বাঁশ স্কুল'], lab: ['Workshop', 'কারখানা'], start: ['Start', 'শুরু'], review: ['Review', 'আবার দেখুন'],
   unit: ['Unit', 'ইউনিট'], check: ['Check', 'যাচাই করুন'], cont: ['Continue', 'এগিয়ে চলুন'], gotit: ['Got it', 'বুঝেছি'],
   right: ['Nice one!', 'দারুণ!'], wrong: ['Almost!', 'প্রায় হয়েছে!'], close: ['Close lesson', 'পাঠ বন্ধ করুন'],
   days: ['day streak', 'দিনের ধারা'], nodes: ['nodes', 'গিঁট'], sources: ['Sources', 'তথ্যসূত্র'],
@@ -16,7 +16,7 @@ const UI = {
   earned: ['+10 nodes', '+১০ গিঁট'], again: ['We’ll see that one again at the end.', 'এটা শেষে আবার আসবে।'],
   matchHint: ['Tap a word, then its meaning.', 'একটা শব্দে ট্যাপ করুন, তারপর তার মানেতে।'],
   orderHint: ['Tap the steps in the right order.', 'ঠিক ক্রমে ধাপগুলোতে ট্যাপ করুন।'], reset: ['Start over', 'আবার সাজান'],
-  correctOrder: ['The right order:', 'ঠিক ক্রম:'], tryLab: ['Try it in the lab', 'ল্যাবে চেষ্টা করুন'],
+  correctOrder: ['The right order:', 'ঠিক ক্রম:'], tryLab: ['Build it in the Workshop', 'কারখানায় বানিয়ে দেখুন'],
   certTitle: ['You finished Bamboo Foundations!', 'আপনি বাঁশের ভিত্তি কোর্স শেষ করেছেন!'],
   certName: ['Your name for the certificate', 'সনদে আপনার নাম'], certGet: ['Download certificate', 'সনদ ডাউনলোড করুন'],
   certNote: ['A free learning certificate, not a professional or engineering qualification.', 'এটা বিনামূল্যের শিক্ষা সনদ, পেশাগত বা প্রকৌশল যোগ্যতা নয়।'],

@@ -42,7 +42,7 @@ Everything is generated in code (no downloads), and the scenery picks **High / M
 
 ## Bamboo School
 
-Free, bite-sized bamboo lessons inside the app, in **English and বাংলা**, for anyone who wants to learn bamboo building but can't pay for a course. Open it from the splash screen, the **School** button, or `#school`.
+Free, bite-sized bamboo lessons inside the app, in **English and বাংলা**, for anyone who wants to learn bamboo building but can't pay for a course. Open it from the splash screen, the **School** button, or `#school`. The design lab is the **Workshop** (`#workshop`).
 
 - 4 units, 16 lessons: Meet bamboo · Know your species · Harvest & treat · Strength & weakness
 - Duolingo-style cards (learn, choose, match, order) and a live-physics bridge challenge that uses Bamboofy's species data
