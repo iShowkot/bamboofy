@@ -418,7 +418,7 @@ export class Nature {
     for (let i = 0; i < L.grass * 2.2 && n < L.grass; i++) {
       const a = R() * Math.PI * 2, r = Math.sqrt(R()) * L.grassR;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (this.isWet(x, z)) continue;
+      if (this.isWet(x, z) || this.inKeep(x, z, -0.6)) continue;
       const patch = fbm(x * 0.07 + 5, z * 0.07, 3);
       if (patch < 0.36 && R() < 0.65) continue;
       const y = this.ground(x, z);

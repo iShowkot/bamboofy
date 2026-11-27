@@ -313,6 +313,104 @@ export const GENERATORS = {
   }
 };
 
+
+// ---------- bamboo furniture: small frames of slim culms, lashed and pegged ----------
+// Legs stand on the floor ("feet" supports), so a table or bench can sit inside any form.
+// Tops, seats and backs are real split-bamboo slats tied to rails, so they carry load in the solver.
+function furniture(model, gen, draw) {
+  const c = ctxOf(model, gen), done = c.tag();
+  const floor = (x, z) => c.ground(x, z) - PLINTH;
+  const N = (x, y, z, opts) => addNode(model, c.ox + x, floor(c.ox + x, c.oz + z) + y, c.oz + z, { joint: 'lashing', tol: 0.02, ...opts });
+  const sp = gen.options.species;
+  const leg = { species: sp, D: 45, t: 6, role: 'leg' }, rail = { species: sp, D: 32, t: 4, role: 'rail' }, slat = { species: sp, D: 22, t: 3, role: 'slat' };
+  const M = (a, b, o = rail) => addMember(model, a, b, o);
+  const foot = (x, z) => N(x, 0, z, { support: 'feet', joint: 'peg' });
+  // two rails from a0->a1 and b0->b1 (each [x,y,z]) with n slats strung between them
+  const slats = (a0, a1, b0, b1, n) => {
+    const lerp = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+    let pa = null, pb = null;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, A = N(...lerp(a0, a1, t)), B = N(...lerp(b0, b1, t));
+      if (pa != null) { M(pa, A); M(pb, B); }
+      M(A, B, slat); pa = A; pb = B;
+    }
+  };
+  draw({ N, M, foot, leg, rail, slats });
+  done();
+}
+const FURN_OPTS = { species: 'muli' };
+Object.assign(GENERATORS, {
+  table: {
+    name: 'Bamboo table', group: 'furniture',
+    blurb: 'A lashed table of slim culms with a slatted top. Stretchers low down stop it racking.',
+    params: [P('length', 'Length', 0.8, 3, 0.1, 1.6, 'm'), P('width', 'Width', 0.5, 1.4, 0.05, 0.8, 'm'), P('height', 'Height', 0.4, 1.1, 0.05, 0.75, 'm')],
+    options: { ...FURN_OPTS },
+    build(model, gen) {
+      const { length: L, width: W, height: H } = gen.params;
+      furniture(model, gen, ({ N, M, foot, leg, slats }) => {
+        const cs = [[-L / 2, -W / 2], [L / 2, -W / 2], [L / 2, W / 2], [-L / 2, W / 2]];
+        const top = cs.map(([x, z]) => N(x, H, z)), low = cs.map(([x, z]) => N(x, H * 0.25, z));
+        cs.forEach(([x, z], i) => { M(foot(x, z), low[i], leg); M(low[i], top[i], leg); });
+        for (let i = 0; i < 4; i++) M(low[i], low[(i + 1) % 4]);
+        M(top[1], top[2]); M(top[3], top[0]);
+        slats([-L / 2, H, -W / 2], [L / 2, H, -W / 2], [-L / 2, H, W / 2], [L / 2, H, W / 2], Math.max(6, Math.round(L / 0.075)));
+      });
+    }
+  },
+  chair: {
+    name: 'Bamboo chair', group: 'furniture',
+    blurb: 'A low hill-style chair: back legs run up into the backrest, a slatted seat and back.',
+    params: [P('width', 'Width', 0.4, 0.8, 0.05, 0.5, 'm'), P('seat', 'Seat height', 0.3, 0.6, 0.02, 0.44, 'm'), P('back', 'Back height', 0.7, 1.2, 0.05, 0.9, 'm')],
+    options: { ...FURN_OPTS },
+    build(model, gen) {
+      const { width: W, seat: S, back: B } = gen.params, D = W * 0.95, bz = -D / 2 - 0.08;
+      furniture(model, gen, ({ N, M, foot, leg, slats }) => {
+        const fl = foot(-W / 2, D / 2), fr = foot(W / 2, D / 2), bl = foot(-W / 2, -D / 2), br = foot(W / 2, -D / 2);
+        const sfl = N(-W / 2, S, D / 2), sfr = N(W / 2, S, D / 2), sbl = N(-W / 2, S, -D / 2), sbr = N(W / 2, S, -D / 2);
+        const tl = N(-W / 2, B, bz), tr = N(W / 2, B, bz);
+        const lf = N(-W / 2, S * 0.35, D / 2), rf = N(W / 2, S * 0.35, D / 2);
+        M(fl, lf, leg); M(lf, sfl, leg); M(fr, rf, leg); M(rf, sfr, leg); M(lf, rf);
+        M(bl, sbl, leg); M(br, sbr, leg); M(sbl, tl, leg); M(sbr, tr, leg);
+        M(sfl, sbl); M(sfr, sbr);
+        slats([-W / 2, S, D / 2], [-W / 2, S, -D / 2], [W / 2, S, D / 2], [W / 2, S, -D / 2], 6);
+        slats([-W / 2, S + (B - S) * 0.45, -D / 2 + (bz + D / 2) * 0.45], [-W / 2, B, bz], [W / 2, S + (B - S) * 0.45, -D / 2 + (bz + D / 2) * 0.45], [W / 2, B, bz], 3);
+      });
+    }
+  },
+  bench: {
+    name: 'Bamboo bench', group: 'furniture',
+    blurb: 'A long slatted bench with three pairs of legs, the kind every hill porch has.',
+    params: [P('length', 'Length', 1, 4, 0.1, 1.8, 'm'), P('depth', 'Depth', 0.3, 0.6, 0.02, 0.4, 'm'), P('height', 'Height', 0.3, 0.6, 0.02, 0.45, 'm')],
+    options: { ...FURN_OPTS },
+    build(model, gen) {
+      const { length: L, depth: D, height: H } = gen.params;
+      furniture(model, gen, ({ N, M, foot, leg, slats }) => {
+        for (const x of [-L / 2, 0, L / 2]) { const a = N(x, H, D / 2), c = N(x, H, -D / 2); M(foot(x, D / 2), a, leg); M(foot(x, -D / 2), c, leg); }
+        slats([-L / 2, H, D / 2], [-L / 2, H, -D / 2], [L / 2, H, D / 2], [L / 2, H, -D / 2], 4);
+        for (const x of [0]) M(N(x, H, D / 2), N(x, H, -D / 2));
+      });
+    }
+  },
+  daybed: {
+    name: 'Machang day-bed', group: 'furniture',
+    blurb: 'The raised machang: a slatted platform for sitting, resting and talking, with a low back rail.',
+    params: [P('length', 'Length', 1.6, 3, 0.1, 2.1, 'm'), P('width', 'Width', 0.8, 1.8, 0.05, 1.2, 'm'), P('height', 'Height', 0.3, 0.8, 0.02, 0.5, 'm')],
+    options: { ...FURN_OPTS },
+    build(model, gen) {
+      const { length: L, width: W, height: H } = gen.params;
+      furniture(model, gen, ({ N, M, foot, leg, slats }) => {
+        const r = [];
+        for (const x of [-L / 2, 0, L / 2]) {
+          const a = N(x, H, W / 2), c = N(x, H, -W / 2), t = N(x, H + 0.45, -W / 2);
+          M(foot(x, W / 2), a, leg); M(foot(x, -W / 2), c, leg); M(c, t, leg); M(a, c); r.push(t);
+        }
+        M(r[0], r[1]); M(r[1], r[2]);
+        slats([-L / 2, H, W / 2], [L / 2, H, W / 2], [-L / 2, H, -W / 2], [L / 2, H, -W / 2], Math.round(L / 0.08));
+      });
+    }
+  }
+});
+
 export function defaultsFor(type) {
   const g = GENERATORS[type];
   const params = {};
@@ -355,6 +453,11 @@ export const PRESETS = {
       const d = defaultsFor('cantilever');
       Object.assign(d.params, { back: 7, reach: 4.5, width: 3, depth: 1.5, bays: 10, bundle: 3 });
       model.generators.push({ id: model.nextId++, type: 'cantilever', at: { x: 0, z: -4.5 }, ...d });
+      const put = (type, x, z, rot, name) => { const g = defaultsFor(type); model.generators.push({ id: model.nextId++, type, name, at: { x, z }, rot, ...g }); };
+      put('daybed', -4.5, 4.2, 0, 'Machang');
+      put('table', 2.5, 4.4, 0, 'Table');
+      put('bench', 2.5, 5.4, 0, 'Bench');
+      put('chair', 1.9, 3.55, 0, 'Chair'); put('chair', 3.1, 3.55, 0, 'Chair 2');
     }
   },
   calibration: {

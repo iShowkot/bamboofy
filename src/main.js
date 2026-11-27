@@ -247,13 +247,23 @@ const ICONS = {
   hypar: '<path d="M3 17 14 5l11 12-11-4z"/><path d="M8.5 11 14 13M19.5 11 14 13"/>',
   tower: '<path d="M9 22 19 5M19 22 9 5"/><path d="M8 5h12M10 13.5h8"/><path d="M5 22h18"/>',
   cantilever: '<path d="M3 20V12h17"/><path d="M3 15h20"/><path d="M6 12l3 3 3-3 3 3 3-3"/><path d="M3 20h5"/>',
-  pole: '<path d="M7 21 21 7"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/>'
+  pole: '<path d="M7 21 21 7"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/>',
+  table: '<path d="M3 11h22"/><path d="M5 11v11M23 11v11M7 11v11M21 11v11" opacity=".5"/><path d="M5 18h18"/>',
+  chair: '<path d="M8 4v18M20 14v8M8 14h12"/><path d="M8 7h-0M8 9h0"/><path d="M8 18h12" opacity=".5"/><path d="M8 5l-1 0"/>',
+  bench: '<path d="M2 13h24"/><path d="M4 13v8M14 13v8M24 13v8"/><path d="M4 17h20" opacity=".5"/>',
+  daybed: '<path d="M3 15h22"/><path d="M3 15v6M14 15v6M25 15v6"/><path d="M25 15V9M3 11h22" opacity=".7"/>'
 };
-const SHORT = { archHall: 'Arch vault', dome: 'Dome', hypar: 'Hypar', tower: 'Tower', cantilever: 'Cantilever', pole: 'Pole' };
+const SHORT = { archHall: 'Arch vault', dome: 'Dome', hypar: 'Hypar', tower: 'Tower', cantilever: 'Cantilever', pole: 'Pole', table: 'Table', chair: 'Chair', bench: 'Bench', daybed: 'Machang' };
 const icon = (k, sz = 26) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 
 function renderPalette() {
   const pal = $('#palette');
+  const forms = [...Object.keys(GENERATORS).filter(k => GENERATORS[k].group !== 'furniture'), 'pole'];
+  const furn = Object.keys(GENERATORS).filter(k => GENERATORS[k].group === 'furniture');
+  const tile = k => `<button class="tile" role="listitem" data-k="${k}" title="${k === 'pole' ? 'Draw single poles in 3D (P)' : GENERATORS[k].blurb}">${icon(k)}<span>${SHORT[k] || GENERATORS[k].name}</span></button>`;
+  pal.innerHTML = forms.map(tile).join('') + `<div class="pal-h">Furnish it</div>` + furn.map(tile).join('');
+  for (const t of $$('#palette .tile')) bindTile(t);
+  return;
   pal.innerHTML = [...Object.keys(GENERATORS), 'pole'].map(k => `<button class="tile" role="listitem" data-k="${k}" title="${k === 'pole' ? 'Draw single poles in 3D (P)' : GENERATORS[k].blurb}">${icon(k)}<span>${SHORT[k] || GENERATORS[k].name}</span></button>`).join('');
   for (const t of $$('#palette .tile')) bindTile(t);
 }
@@ -269,6 +279,9 @@ function footprintPts(type, params) {
   else if (type === 'tower') circle(p.rBase);
   else if (type === 'hypar') rect(p.size, p.size);
   else if (type === 'cantilever') { pts.push([-p.width / 2, -p.back], [p.width / 2, -p.back], [p.width / 2, p.reach], [-p.width / 2, p.reach], [-p.width / 2, -p.back]); }
+  else if (type === 'table' || type === 'daybed') rect(p.length, p.width);
+  else if (type === 'bench') rect(p.length, p.depth);
+  else if (type === 'chair') rect(p.width, p.width);
   return pts;
 }
 function showFootprint(type, at) {
@@ -322,7 +335,11 @@ function overCanvas(e) {
 function addForm(type, at) {
   snapshot();
   const g = { id: app.model.nextId++, type, ...defaultsFor(type), at: at || { x: 0, z: 0 }, rot: 0 };
-  if (!at && app.model.nodes.length) { const b = viewer.bounds(); g.at = { x: Math.round(b.max.x + 8), z: Math.round((b.min.z + b.max.z) / 2) }; }
+  if (!at && app.model.nodes.length) {
+    const b = viewer.bounds();
+    if (GENERATORS[type].group === 'furniture') { const k = app.model.generators.filter(x => GENERATORS[x.type]?.group === 'furniture').length; g.at = { x: Math.round(((b.min.x + b.max.x) / 2 + (k % 4) * 1.6 - 2.4) * 2) / 2, z: Math.round(((b.min.z + b.max.z) / 2 + 3 + Math.floor(k / 4) * 1.6) * 2) / 2 }; }
+    else g.at = { x: Math.round(b.max.x + 8), z: Math.round((b.min.z + b.max.z) / 2) };
+  }
   const n = app.model.generators.filter(x => x.type === type).length + 1;
   g.name = (SHORT[type] || GENERATORS[type].name) + (n > 1 ? ' ' + n : '');
   app.model.generators.push(g);

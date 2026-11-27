@@ -413,7 +413,12 @@ export class Viewer {
 
     // joints
     const deg = new Map();
-    for (const m of model.members) { deg.set(m.a, (deg.get(m.a) || 0) + 1); deg.set(m.b, (deg.get(m.b) || 0) + 1); }
+    const nodeD = new Map();
+    for (const m of model.members) {
+      deg.set(m.a, (deg.get(m.a) || 0) + 1); deg.set(m.b, (deg.get(m.b) || 0) + 1);
+      const d = (m.D ?? lib[m.species]?.D ?? 90) / 1000 * Math.sqrt(m.bundle || 1);
+      for (const id of [m.a, m.b]) nodeD.set(id, Math.max(nodeD.get(id) || 0, d));
+    }
     const nodes = model.nodes;
     const ninst = new THREE.InstancedMesh(this.unitSphere, this.nodeMat, Math.max(1, nodes.length));
     this.nodeIds = [];
@@ -421,9 +426,9 @@ export class Viewer {
     const jointU = state.util?.jointU;
     const supports = [];
     for (const n of nodes) {
-      if (n.support) supports.push(n);
+      if (n.support && n.support !== 'feet') supports.push(n);
       const p = P(n.id);
-      const rad = presence ? 0.07 : ((deg.get(n.id) || 0) >= 2 || n.support ? 0.09 : 0.11);
+      const rad = presence ? Math.min(0.07, (nodeD.get(n.id) || 0.1) * 0.62) : Math.min((deg.get(n.id) || 0) >= 2 || n.support ? 0.09 : 0.11, (nodeD.get(n.id) || 0.1) * 0.9);
       mtx.compose(p, new THREE.Quaternion(), new THREE.Vector3(rad, rad, rad));
       ninst.setMatrixAt(j, mtx);
       if (this.failedNodes.has(n.id)) col.setHex(0xc0392b);

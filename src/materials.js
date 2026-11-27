@@ -60,6 +60,8 @@ export const SUPPORTS = {
     build: '450 mm stone/rammed-earth plinth. Steel rod set into plinth, culm sleeved over it, end internode filled with mortar. Bamboo never touches soil.' },
   plinthPeg: { name: 'Stone plinth (pegged)', cap: 15, metal: false, fixed: false,
     build: 'Stone plinth with carved socket; hardwood peg through culm into socket. Bamboo never touches soil.' },
+  feet: { name: 'Resting on the floor (furniture)', cap: 6, metal: false, fixed: false,
+    build: 'Furniture feet stand on the floor or deck. Cap each foot with a node or a rubber/wood pad so it does not split or rot.' },
   ground: { name: 'Buried in soil (avoid)', cap: 10, metal: false, fixed: true,
     build: 'Culm buried directly. Rots in 2–3 years in the hills — use only for temporary works.' }
 };
