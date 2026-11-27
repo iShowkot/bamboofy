@@ -1,6 +1,14 @@
 // Parametric generators. Each writes nodes/members/panels tagged with its generator id,
 // so changing a slider regenerates only that part of the design.
-import { addNode, addMember, addPanel } from './model.js';
+import { addNode as addNodeRaw, addMember, addPanel } from './model.js';
+
+// Every form can be turned on the site: while a generator builds, XF rotates its plan
+// positions about the generator's own centre (and the ground is sampled where they land).
+let XF = null;
+function addNode(model, x, y, z, opts) {
+  if (XF) [x, z] = XF(x, z);
+  return addNodeRaw(model, x, y, z, opts);
+}
 import { terrainHeight } from './terrain.js';
 
 const PLINTH = 0.45;
@@ -8,7 +16,7 @@ const P = (key, label, min, max, step, def, unit = '') => ({ key, label, min, ma
 const deg = Math.PI / 180;
 
 function ctxOf(model, gen) {
-  const ground = (x, z) => terrainHeight(model.terrain, x, z) + PLINTH;
+  const ground = (x, z) => { if (XF) [x, z] = XF(x, z); return terrainHeight(model.terrain, x, z) + PLINTH; };
   const tag = () => {
     const ln = model.nodes.length, lm = model.members.length, lp = model.panels.length;
     return () => {
@@ -323,7 +331,11 @@ export function runGenerators(model) {
   for (const pl of model.pointLoads) used.add(pl.node);
   model.nodes = model.nodes.filter(n => !n.gen || !gens.has(n.gen) || used.has(n.id));
   for (const n of model.nodes) if (n.gen && gens.has(n.gen)) delete n.gen;
-  for (const g of model.generators) GENERATORS[g.type].build(model, g);
+  for (const g of model.generators) {
+    const r = (g.rot || 0) * Math.PI / 180, cx = g.at?.x || 0, cz = g.at?.z || 0, c = Math.cos(r), sn = Math.sin(r);
+    XF = r ? (x, z) => [cx + (x - cx) * c - (z - cz) * sn, cz + (x - cx) * sn + (z - cz) * c] : null;
+    try { GENERATORS[g.type].build(model, g); } finally { XF = null; }
+  }
   // manual members referencing vanished nodes go too
   const ids = new Set(model.nodes.map(n => n.id));
   model.members = model.members.filter(m => ids.has(m.a) && ids.has(m.b));

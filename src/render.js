@@ -393,6 +393,7 @@ export class Viewer {
         }
         else col.setHex(species.kind === 'timber' ? this.pal.timber : this.pal.member);
         if (this.highlight?.kind === 'member' && this.highlight.id === m.id) col.setHex(0x1e5bd8);
+        else if (this.highlightGen != null && m.gen === this.highlightGen) col.lerp(new THREE.Color(0x1e5bd8), 0.55);
         if (state.failed?.has(m.id)) col.setHex(0xc0392b);
         inst.setColorAt(k, col);
         this.instanceToMember[k] = m.id;

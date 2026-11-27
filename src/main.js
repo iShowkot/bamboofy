@@ -10,7 +10,8 @@ import { terrainHeight } from './terrain.js';
 import { PoleDrawer } from './draw.js';
 import { ViewCube } from './viewcube.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { Object3D as THREE_Object } from 'three';
+import { Object3D as THREE_Object, BufferGeometry, Line, LineBasicMaterial, Vector3 } from 'three';
+import { autoEnhance } from './ui.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -157,6 +158,14 @@ function renderStatus() {
 function select(sel) {
   app.sel = sel;
   viewer.highlight = sel;
+  const genOf = sel?.kind === 'member' ? app.model.members.find(m => m.id === sel.id)?.gen : sel?.kind === 'node' ? app.model.nodes.find(n => n.id === sel.id)?.gen : null;
+  if (genOf != null && app.model.generators.some(g => g.id === genOf)) {
+    if (app.openGen !== genOf) { app.openGen = genOf; renderGenerators(); }
+    attachFormGizmo(genOf);
+    if (sel.kind === 'node') { /* generated joints move with their form */ }
+    render(); return;
+  }
+  if (gizmoForm != null) { gizmoForm = null; gizmo?.detach(); }
   attachGizmo(sel?.kind === 'node' && app.tool === 'select' ? sel.id : null);
   render();
 }
@@ -229,46 +238,177 @@ function renderInspector() {
 }
 
 // ---------- generators panel ----------
+const ICONS = {
+  archHall: '<path d="M4 20c0-9 5-14 10-14s10 5 10 14"/><path d="M8 20c0-6 3-10 6-10s6 4 6 10"/><path d="M2 21h24"/>',
+  dome: '<path d="M4 20a10 10 0 0 1 20 0"/><path d="M9 20c0-6 2-9.5 5-10 3 .5 5 4 5 10"/><path d="M14 10v10"/><path d="M2 21h24"/>',
+  hypar: '<path d="M3 17 14 5l11 12-11-4z"/><path d="M8.5 11 14 13M19.5 11 14 13"/>',
+  tower: '<path d="M9 22 19 5M19 22 9 5"/><path d="M8 5h12M10 13.5h8"/><path d="M5 22h18"/>',
+  cantilever: '<path d="M3 20V12h17"/><path d="M3 15h20"/><path d="M6 12l3 3 3-3 3 3 3-3"/><path d="M3 20h5"/>',
+  pole: '<path d="M7 21 21 7"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/>'
+};
+const SHORT = { archHall: 'Arch vault', dome: 'Dome', hypar: 'Hypar', tower: 'Tower', cantilever: 'Cantilever', pole: 'Pole' };
+const icon = (k, sz = 26) => `<svg viewBox="0 0 28 28" width="${sz}" height="${sz}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+
+function renderPalette() {
+  const pal = $('#palette');
+  pal.innerHTML = [...Object.keys(GENERATORS), 'pole'].map(k => `<button class="tile" role="listitem" data-k="${k}" title="${k === 'pole' ? 'Draw single poles in 3D (P)' : GENERATORS[k].blurb}">${icon(k)}<span>${SHORT[k] || GENERATORS[k].name}</span></button>`).join('');
+  for (const t of $$('#palette .tile')) bindTile(t);
+}
+
+// ---- drag a form from the palette onto the hillside
+let footprint = null;
+function footprintPts(type, params) {
+  const p = params, pts = [];
+  const circle = r => { for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; pts.push([Math.cos(a) * r, Math.sin(a) * r]); } };
+  const rect = (w, d) => pts.push([-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]);
+  if (type === 'archHall') rect(p.length, p.span);
+  else if (type === 'dome') circle(p.radius);
+  else if (type === 'tower') circle(p.rBase);
+  else if (type === 'hypar') rect(p.size, p.size);
+  else if (type === 'cantilever') { pts.push([-p.width / 2, -p.back], [p.width / 2, -p.back], [p.width / 2, p.reach], [-p.width / 2, p.reach], [-p.width / 2, -p.back]); }
+  return pts;
+}
+function showFootprint(type, at) {
+  if (!footprint) {
+    footprint = new Line(new BufferGeometry(), new LineBasicMaterial({ color: 0xb5532f, depthTest: false, transparent: true }));
+    footprint.renderOrder = 20; viewer.scene.add(footprint);
+  }
+  if (!at) { footprint.visible = false; return; }
+  const pts = footprintPts(type, defaultsFor(type).params).map(([x, z]) => new Vector3(at.x + x, terrainHeight(app.model.terrain, at.x + x, at.z + z) + 0.08, at.z + z));
+  footprint.geometry.dispose(); footprint.geometry = new BufferGeometry().setFromPoints(pts);
+  footprint.visible = true;
+}
+function bindTile(tile) {
+  const k = tile.dataset.k;
+  let st = null, ghost = null;
+  tile.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    st = { x: e.clientX, y: e.clientY, drag: false };
+    tile.setPointerCapture(e.pointerId);
+  });
+  tile.addEventListener('pointermove', e => {
+    if (!st || k === 'pole') return;
+    if (!st.drag && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 6) return;
+    if (!st.drag) {
+      st.drag = true;
+      ghost = document.createElement('div'); ghost.className = 'drag-ghost'; ghost.innerHTML = tile.innerHTML; document.body.appendChild(ghost);
+      if (innerWidth <= 900) document.body.classList.remove('show-left');
+    }
+    ghost.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 12}px)`;
+    const hit = overCanvas(e) ? viewer.pick(e, ['ground']) : null;
+    st.at = hit ? { x: round(hit.point.x), z: round(hit.point.z) } : null;
+    ghost.classList.toggle('over', !!st.at);
+    showFootprint(k, st.at);
+  });
+  const end = e => {
+    if (!st) return;
+    const s0 = st; st = null;
+    ghost?.remove(); ghost = null; showFootprint(k, null);
+    if (!s0.drag) { if (k === 'pole') { setTool('pole'); if (innerWidth <= 900) document.body.classList.remove('show-left'); } else addForm(k); return; }
+    if (s0.at) addForm(k, s0.at);
+  };
+  tile.addEventListener('pointerup', end);
+  tile.addEventListener('pointercancel', () => { st = null; ghost?.remove(); ghost = null; showFootprint(k, null); });
+  tile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); k === 'pole' ? setTool('pole') : addForm(k); } });
+}
+function overCanvas(e) {
+  const inside = (el, pad = 0) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad; };
+  const panelOpen = id => { const el = $(id); const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && inside(el); };
+  return inside($('#viewport')) && !panelOpen('#left') && !panelOpen('#right') && !inside($('.dock'));
+}
+function addForm(type, at) {
+  snapshot();
+  const g = { id: app.model.nextId++, type, ...defaultsFor(type), at: at || { x: 0, z: 0 }, rot: 0 };
+  if (!at && app.model.nodes.length) { const b = viewer.bounds(); g.at = { x: Math.round(b.max.x + 8), z: Math.round((b.min.z + b.max.z) / 2) }; }
+  const n = app.model.generators.filter(x => x.type === type).length + 1;
+  g.name = (SHORT[type] || GENERATORS[type].name) + (n > 1 ? ' ' + n : '');
+  app.model.generators.push(g);
+  openGen(g.id, false);
+  commit({ regen: true, frame: !at });
+  toast(`${g.name} added. Shape it in the panel, or drag its arrows to move it`);
+}
+
+// ---- cards: one open at a time, synced with the canvas
+function openGen(id, render = true) {
+  app.openGen = id;
+  attachFormGizmo(id);
+  if (render) renderGenerators();
+}
 function renderGenerators() {
   const list = $('#genList');
   list.innerHTML = '';
   const L = lib();
+  $('#genCount').textContent = app.model.generators.length ? `· ${app.model.generators.length}` : '';
+  if (app.openGen != null && !app.model.generators.some(g => g.id === app.openGen)) app.openGen = null;
   for (const g of app.model.generators) {
     const def = GENERATORS[g.type];
+    const open = app.openGen === g.id;
+    g.name ??= def.name;
     const card = document.createElement('div');
-    card.className = 'gen' + (g.collapsed ? ' collapsed' : '');
+    card.className = 'gen' + (open ? ' open' : '');
+    card.dataset.g = g.id;
     const optKeys = Object.keys(def.options);
-    card.innerHTML = `<header><b>${def.name}</b>
-      <button data-a="toggle" title="Collapse">${g.collapsed ? '▸' : '▾'}</button>
-      <button data-a="bake" title="Bake into editable poles">Bake</button>
-      <button data-a="del" title="Remove">✕</button></header>
-      <div class="body"><div class="blurb">${def.blurb}</div>
-      ${def.params.map(p => `<div class="field"><label>${p.label} <output>${fmt(g.params[p.key], p)}</output></label><input type="range" data-p="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${g.params[p.key]}"></div>`).join('')}
-      <div class="field"><label>Position x / z <output>${(g.at?.x || 0).toFixed(1)}, ${(g.at?.z || 0).toFixed(1)} m</output></label>
-        <div class="row"><input type="range" data-at="x" min="-25" max="25" step="0.5" value="${g.at?.x || 0}"><input type="range" data-at="z" min="-25" max="25" step="0.5" value="${g.at?.z || 0}"></div></div>
-      <div class="opts">${optKeys.map(k => `<div><label>${k}</label><select data-o="${k}">${k === 'skin'
-        ? Object.entries(SKINS).map(([sk, sv]) => `<option value="${sk}" ${sk === g.options[k] ? 'selected' : ''}>${sv.name}</option>`).join('')
-        : Object.entries(L).map(([sk, sv]) => `<option value="${sk}" ${sk === g.options[k] ? 'selected' : ''}>${sv.name}</option>`).join('')}</select></div>`).join('')}</div></div>`;
-    card.querySelector('[data-a=toggle]').onclick = () => { g.collapsed = !g.collapsed; renderGenerators(); save(); };
-    card.querySelector('[data-a=del]').onclick = () => { snapshot(); app.model.generators = app.model.generators.filter(x => x !== g); runGenerators(app.model); renderGenerators(); commit(); };
-    card.querySelector('[data-a=bake]').onclick = () => {
+    const optLabel = { species: 'Bamboo', purlin: 'Purlins', ruling: 'Rulings', ring: 'Rings', web: 'Web poles', skin: 'Skin' };
+    card.innerHTML = `<header>
+        <button class="gen-head" data-a="open" aria-expanded="${open}">${icon(g.type, 20)}<b></b><svg class="chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m5 6 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="menu"><button class="icon gen-more" data-a="menu" aria-label="More actions for ${g.name}" title="More">⋯</button>
+          <div class="menu-list" hidden><button data-a="rename">Rename</button><button data-a="dup">Duplicate</button><button data-a="bake">Bake into poles</button><hr><button data-a="del" class="danger-text">Delete</button></div></div>
+      </header>
+      ${open ? `<div class="body"><div class="blurb">${def.blurb}</div>
+        ${def.params.filter(p => p.key !== 'axis' && p.key !== 'rotate').map(p => `<div class="field"><label>${p.label} <output>${fmt(g.params[p.key], p)}</output></label><input type="range" data-p="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${g.params[p.key]}"></div>`).join('')}
+        ${optKeys.map(k => `<div class="field"><label>${optLabel[k] || k}</label><select data-o="${k}">${k === 'skin'
+          ? Object.entries(SKINS).map(([sk, sv]) => `<option value="${sk}" ${sk === g.options[k] ? 'selected' : ''}>${sv.name}</option>`).join('')
+          : Object.entries(L).map(([sk, sv]) => `<option value="${sk}" ${sk === g.options[k] ? 'selected' : ''}>${sv.name}</option>`).join('')}</select></div>`).join('')}
+        <div class="sub-h">Placement</div>
+        <div class="field"><label>X <output>${(g.at?.x || 0).toFixed(1)} m</output></label><input type="range" data-at="x" min="-40" max="40" step="0.5" value="${g.at?.x || 0}"></div>
+        <div class="field"><label>Y <output>${(g.at?.z || 0).toFixed(1)} m</output></label><input type="range" data-at="z" min="-40" max="40" step="0.5" value="${g.at?.z || 0}"></div>
+        <div class="field"><label>Rotate <output>${(g.rot || 0).toFixed(0)}°</output></label><input type="range" data-rot="1" min="-180" max="180" step="5" value="${g.rot || 0}"></div>
+      </div>` : ''}`;
+    card.querySelector('.gen-head b').textContent = g.name;
+    card.querySelector('[data-a=open]').onclick = () => openGen(open ? null : g.id);
+    card.addEventListener('mouseenter', () => { viewer.highlightGen = g.id; render(); });
+    card.addEventListener('mouseleave', () => { viewer.highlightGen = null; render(); });
+    const menu = card.querySelector('.gen .menu-list');
+    card.querySelector('[data-a=menu]').onclick = e => { e.stopPropagation(); $$('.gen .menu-list').forEach(m => m !== menu && (m.hidden = true)); menu.hidden = !menu.hidden; };
+    menu.querySelector('[data-a=rename]').onclick = () => {
+      const b = card.querySelector('.gen-head b');
+      const inp = document.createElement('input'); inp.className = 'gen-rename'; inp.value = g.name; b.replaceWith(inp); inp.focus(); inp.select();
+      const done = ok => { if (ok && inp.value.trim()) { g.name = inp.value.trim(); save(); } renderGenerators(); };
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); };
+      inp.onblur = () => done(true);
+      inp.onclick = e => e.stopPropagation();
+    };
+    menu.querySelector('[data-a=dup]').onclick = () => {
+      snapshot();
+      const c = JSON.parse(JSON.stringify(g)); c.id = app.model.nextId++; c.name = g.name + ' copy';
+      c.at = { x: (g.at?.x || 0) + 6, z: (g.at?.z || 0) + 6 };
+      app.model.generators.push(c); app.openGen = c.id; commit({ regen: true }); renderGenerators(); attachFormGizmo(c.id);
+    };
+    menu.querySelector('[data-a=del]').onclick = () => {
+      snapshot(); app.model.generators = app.model.generators.filter(x => x !== g); runGenerators(app.model); renderGenerators(); commit();
+      attachFormGizmo(null);
+      toast(`${g.name} deleted · Ctrl+Z to undo`);
+    };
+    menu.querySelector('[data-a=bake]').onclick = () => {
       snapshot();
       for (const arr of [app.model.nodes, app.model.members, app.model.panels]) for (const it of arr) if (it.gen === g.id) delete it.gen;
       app.model.generators = app.model.generators.filter(x => x !== g);
-      renderGenerators(); commit(); toast(`${def.name} baked — every pole is now yours to edit`);
+      renderGenerators(); commit(); attachFormGizmo(null); toast(`${g.name} baked: every pole is now yours to edit`);
     };
     let dragging = false;
     for (const inp of card.querySelectorAll('input[type=range]')) {
       inp.addEventListener('pointerdown', () => { if (!dragging) { snapshot(); dragging = true; } });
       inp.addEventListener('change', () => { dragging = false; save(); });
       inp.addEventListener('input', () => {
+        const outEl = inp.closest('.field').querySelector('output');
         if (inp.dataset.p) {
           const p = def.params.find(x => x.key === inp.dataset.p);
-          g.params[p.key] = +inp.value;
-          inp.parentElement.querySelector('output').textContent = fmt(+inp.value, p);
+          g.params[p.key] = +inp.value; outEl.textContent = fmt(+inp.value, p);
+        } else if (inp.dataset.at) {
+          g.at = { ...(g.at || {}), [inp.dataset.at]: +inp.value }; outEl.textContent = (+inp.value).toFixed(1) + ' m';
+          attachFormGizmo(g.id);
         } else {
-          g.at = { ...(g.at || {}), [inp.dataset.at]: +inp.value };
-          inp.closest('.field').querySelector('output').textContent = `${(g.at.x || 0).toFixed(1)}, ${(g.at.z || 0).toFixed(1)} m`;
+          g.rot = +inp.value; outEl.textContent = (+inp.value).toFixed(0) + '°';
         }
         runGenerators(app.model);
         clearBreak();
@@ -278,7 +418,7 @@ function renderGenerators() {
     for (const sel of card.querySelectorAll('select[data-o]')) sel.onchange = () => { snapshot(); g.options[sel.dataset.o] = sel.value; commit({ regen: true }); };
     list.appendChild(card);
   }
-  if (!app.model.generators.length) list.innerHTML = '<p class="hint">No generators yet. Add one above, or draw poles by hand with the Pole tool.</p>';
+  if (!app.model.generators.length) list.innerHTML = '<p class="hint empty">Nothing here yet. Drag a form from above onto the site.</p>';
 }
 const fmt = (v, p) => `${(+v).toFixed(p.step < 1 ? (p.step < 0.1 ? 2 : 1) : 0)}${p.unit ? ' ' + p.unit : ''}`;
 
@@ -459,7 +599,8 @@ function setTool(t) {
   drawer.reset();
   $$('.tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   $('#polebar').hidden = t !== 'pole';
-  if (t !== 'select') attachGizmo(null);
+  if (t !== 'select') { attachFormGizmo(null); attachGizmo(null); }
+  else if (app.openGen != null) attachFormGizmo(app.openGen);
   else if (app.sel?.kind === 'node') attachGizmo(app.sel.id);
   const hints = {
     select: '', pole: 'Click the ground to plant a pole · move up to raise it (Z) · for an angle, type a Tilt (e.g. 30) in the bar and swing the mouse · type a length + Enter · Esc to finish.',
@@ -495,7 +636,7 @@ function poleCommit(start, c) {
 }
 
 // ---------- move arrows for a selected joint ----------
-let gizmo, gizmoProxy, gizmoNode = null, gizmoDragging = false;
+let gizmo, gizmoProxy, gizmoNode = null, gizmoForm = null, gizmoDragging = false;
 function setupGizmo() {
   gizmo = new TransformControls(viewer.camera, viewer.renderer.domElement);
   gizmo.setTranslationSnap(0.05);
@@ -518,15 +659,34 @@ function setupGizmo() {
     else { save(); clearBreak(); analyseSoon(); }
   });
   gizmo.addEventListener('objectChange', () => {
+    if (gizmoForm != null) {
+      const g = app.model.generators.find(x => x.id === gizmoForm); if (!g) return;
+      g.at = { x: Math.round(gizmoProxy.position.x * 2) / 2, z: Math.round(gizmoProxy.position.z * 2) / 2 };
+      runGenerators(app.model); analyseSoon();
+      const card = $(`.gen[data-g="${g.id}"]`);
+      if (card) for (const [k, v] of [['x', g.at.x], ['z', g.at.z]]) { const i = card.querySelector(`[data-at="${k}"]`); if (i) { i.value = v; i.closest('.field').querySelector('output').textContent = v.toFixed(1) + ' m'; } }
+      return;
+    }
     const n = app.model.nodes.find(x => x.id === gizmoNode);
     if (!n) return;
     n.x = round(gizmoProxy.position.x); n.y = round(gizmoProxy.position.y); n.z = round(gizmoProxy.position.z);
     analyseSoon();
   });
 }
+function attachFormGizmo(gid) {
+  if (!gizmo) return;
+  const g = gid != null && app.model.generators.find(x => x.id === gid);
+  if (!g || app.tool !== 'select') { if (gizmoForm != null) { gizmoForm = null; gizmo.detach(); } return; }
+  gizmoNode = null; gizmoForm = gid;
+  gizmo.showY = false; gizmo.setTranslationSnap(0.5);
+  gizmoProxy.position.set(g.at?.x || 0, terrainHeight(app.model.terrain, g.at?.x || 0, g.at?.z || 0) + 0.5, g.at?.z || 0);
+  gizmo.attach(gizmoProxy);
+}
 function attachGizmo(nodeId) {
   if (!gizmo) return;
   const n = nodeId != null && app.model.nodes.find(x => x.id === nodeId);
+  if (!n && gizmoForm != null) return;
+  gizmoForm = null; gizmo.showY = true; gizmo.setTranslationSnap(0.05);
   gizmoNode = n ? nodeId : null;
   if (n) { gizmoProxy.position.set(n.x, n.y, n.z); gizmo.attach(gizmoProxy); }
   else gizmo.detach();
@@ -700,7 +860,7 @@ function setFilm(on = !app.film) {
 // ---------- guided tour ----------
 const TOUR = [
   { sel: '#viewport', title: 'Welcome to Bamboofy', text: 'This is the Jhiri Pavilion: bundled bamboo arches leaping a hill stream. Drag to orbit, scroll to zoom. Every pole is a real culm, with its nodes.' },
-  { sel: '#genList', side: 'left', title: 'Shape it', text: 'Generators are parametric forms. Drag any slider (span, twist, culms per bundle) and the physics re-solves instantly.' },
+  { sel: '#palette', side: 'left', title: 'Shape it', text: 'Drag a form onto the hillside, or click to add it. Its card opens below: drag any row (span, twist, culms per bundle) and the physics re-solves instantly.' },
   { sel: '#verdict', side: 'right', title: 'Read it', text: 'How hard is it working? Green is calm, amber is working hard, red is failing. Click the weakest link to find it in 3D.' },
   { sel: '#lMonsoon', up: '.panel section', side: 'right', title: 'Throw the hills at it', text: 'Turn on a waterlogged monsoon roof, wind, an earthquake, a flash flood, or a landslide under one plinth.' },
   { sel: '#bBreak', side: 'right', title: 'Break it', text: 'Ramp every force until something gives, then watch the failure unfold, step by step, until collapse.' },
@@ -787,12 +947,11 @@ const drawer = new PoleDrawer(viewer, {
   onAngleLocks: () => { for (const id of ['#pbTilt', '#pbHead']) { $(id).value = ''; $(id).classList.remove('locked'); } }
 });
 const viewcube = new ViewCube(viewer, $('#stage'));
-viewer.tickers = [() => viewcube.sync(), () => { if (gizmoNode != null && !gizmoDragging) { const n = app.model?.nodes.find(x => x.id === gizmoNode); if (n) gizmoProxy.position.set(n.x, n.y, n.z); else attachGizmo(null); } }];
+viewer.tickers = [() => viewcube.sync(), () => { if (gizmoForm != null && !gizmoDragging) { const g = app.model?.generators.find(x => x.id === gizmoForm); if (!g) attachFormGizmo(null); } if (gizmoNode != null && !gizmoDragging) { const n = app.model?.nodes.find(x => x.id === gizmoNode); if (n) gizmoProxy.position.set(n.x, n.y, n.z); else attachGizmo(null); } }];
 window.bamboofy = { app, viewer };
 
 function boot() {
   // selects
-  $('#genType').innerHTML = Object.entries(GENERATORS).map(([k, g]) => `<option value="${k}">${g.name}</option>`).join('');
   const fillSpecies = () => { $('#pbSpecies').innerHTML = Object.entries(lib()).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join(''); };
   $('#pbJoint').innerHTML = Object.entries(JOINTS).map(([k, j]) => `<option value="${k}">${j.name}</option>`).join('');
   $('#pbJoint').value = 'fishmouth';
@@ -901,16 +1060,9 @@ function boot() {
   $('#tourSkip').onclick = () => showTour(-1);
   window.addEventListener('resize', () => { if (tourI >= 0 && !$('#tour').hidden) showTour(tourI); });
   $('#designName').onchange = e => { app.model.name = e.target.value; save(); };
-  $('#bAddGen').onclick = () => {
-    snapshot();
-    const type = $('#genType').value;
-    const g = { id: app.model.nextId++, type, at: { x: 0, z: 0 }, ...defaultsFor(type) };
-    // drop new generators beside existing work
-    if (app.model.nodes.length) { const b = viewer.bounds(); g.at = { x: Math.round(b.max.x + 8), z: 0 }; }
-    for (const x of app.model.generators) x.collapsed = true;
-    app.model.generators.push(g);
-    renderGenerators(); commit({ regen: true, frame: true });
-  };
+  renderPalette();
+  autoEnhance([$('#left'), $('#right')]);
+  document.addEventListener('click', () => $$('.gen .menu-list').forEach(m => m.hidden = true));
   $('#bResetLib').onclick = () => { snapshot(); delete app.model.library; renderLibrary(); commit(); };
   $$('.tabs button[data-tab]').forEach(b => b.onclick = () => {
     $$('.tabs button[data-tab]').forEach(x => x.classList.toggle('on', x === b));
