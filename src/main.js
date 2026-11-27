@@ -1013,7 +1013,7 @@ const drawer = new PoleDrawer(viewer, {
 });
 const viewcube = new ViewCube(viewer, $('#stage'));
 viewer.tickers = [() => viewcube.sync(), () => { if (gizmoForm != null && !gizmoDragging) { const g = app.model?.generators.find(x => x.id === gizmoForm); if (!g) attachFormGizmo(null); } if (gizmoNode != null && !gizmoDragging) { const n = app.model?.nodes.find(x => x.id === gizmoNode); if (n) gizmoProxy.position.set(n.x, n.y, n.z); else attachGizmo(null); } }];
-window.bamboofy = { app, viewer };
+window.bamboofy = { app, viewer, school, setMode, runBreak, showBreakStep, setPanel, select };
 
 function boot() {
   // selects
